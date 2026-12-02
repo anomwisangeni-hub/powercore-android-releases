@@ -1,0 +1,27 @@
+name: Publish POWERCORE APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "releases/POWERCORE-v*.apk"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          apk="$(find releases -maxdepth 1 -name 'POWERCORE-v*.apk' -print | sort -V | tail -n 1)"
+          version="${apk##*/POWERCORE-}"
+          version="${version%.apk}"
+          if ! gh release view "$version" >/dev/null 2>&1; then
+            gh release create "$version" "$apk" --title "POWERCORE $version" --generate-notes
+          fi
